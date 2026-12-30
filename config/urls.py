@@ -19,7 +19,9 @@ def health_check(request):
     })
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path("admin/", admin.site.urls), # the full technical admin (unchanged)
+    path("manage/", include("apps.dashboard.urls")),  # the simple shop panel for the shop owner
+
     path("health/", health_check, name="health-check"),
 
     path(

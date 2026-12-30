@@ -1,0 +1,20 @@
+{% extends "dashboard/base.html" %}
+{% load dash %}
+{% block title %}Discount codes{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Discount codes</h1><a class="btn btn-primary btn-lg" href="{% url 'dashboard:discount_new' %}">+ New code</a></div>
+<p class="help">Customers type a code at checkout to get money off. Switch a code off at any time.</p>
+<div class="list">
+{% for d in rows %}
+  <div class="row disc-row{% if not d.is_active %} is-hidden{% endif %}">
+    <div class="r-main"><strong class="code">{{ d.code }}</strong><span class="muted">{% if d.discount_type == 'percent' %}{{ d.value }}% off{% else %}{{ d.value|kes }} off{% endif %}</span></div>
+    <div class="r-who muted">{% if d.first_purchase_only %}First order only{% else %}Any order{% endif %}{% if d.min_order_amount %} · minimum {{ d.min_order_amount|kes }}{% endif %}</div>
+    <div class="r-items muted">Used {{ d.times_used }} time{{ d.times_used|pluralize }}{% if d.usage_limit %} of {{ d.usage_limit }}{% endif %}{% if d.valid_until %} · ends {{ d.valid_until|date:"j M Y" }}{% endif %}</div>
+    <div class="p-actions">
+      <form method="post" action="{% url 'dashboard:discount_toggle' d.pk %}">{% csrf_token %}<button class="switch {% if d.is_active %}on{% endif %}" type="submit" aria-pressed="{% if d.is_active %}true{% else %}false{% endif %}"><span class="knob"></span><span class="switch-text">{% if d.is_active %}On{% else %}Off{% endif %}</span></button></form>
+      <a class="btn btn-ghost btn-sm" href="{% url 'dashboard:discount' d.pk %}">Edit</a>
+    </div>
+  </div>
+{% empty %}<p class="empty">No discount codes yet. Click “New code” to make your first one, like WELCOME10 for 10% off.</p>{% endfor %}
+</div>
+{% endblock %}

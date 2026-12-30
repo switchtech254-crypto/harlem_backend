@@ -1,0 +1,62 @@
+{% load static dash %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#431d41">
+<title>{% if counts.new_orders %}({{ counts.new_orders }}) {% endif %}{% block title %}Shop panel{% endblock %} · Harlem Store</title>
+<link rel="stylesheet" href="{% static 'dashboard/app.css' %}">
+</head>
+<body>
+{% with u=request.resolver_match.url_name %}
+<header class="topbar">
+  <a class="brand" href="{% url 'dashboard:home' %}">HARLEM STORE <small>Shop panel</small></a>
+  <div class="topbar-right">
+    <span class="who">{{ request.user.first_name|default:request.user.username }}</span>
+    <form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Log out</button></form>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="sidebar" aria-label="Main menu">
+    <a href="{% url 'dashboard:home' %}" class="nav-link {% if u == 'home' %}active{% endif %}"><span class="ico">🏠</span>Home</a>
+    <a href="{% url 'dashboard:orders' %}" data-badge="orders" class="nav-link {% if u == 'orders' or u == 'order' %}active{% endif %}"><span class="ico">🧾</span>Orders{% if counts.new_orders %}<b class="badge">{{ counts.new_orders }}</b>{% endif %}</a>
+    <a href="{% url 'dashboard:products' %}" class="nav-link {% if u == 'products' or u == 'product' or u == 'product_new' %}active{% endif %}"><span class="ico">👟</span>Products{% if counts.low_stock %}<b class="badge warn" title="Running low">{{ counts.low_stock }}</b>{% endif %}</a>
+    <a href="{% url 'dashboard:payments' %}" class="nav-link {% if u == 'payments' %}active{% endif %}"><span class="ico">💰</span>Payments{% if counts.payment_checks %}<b class="badge">{{ counts.payment_checks }}</b>{% endif %}</a>
+    <a href="{% url 'dashboard:inbox' %}" data-badge="messages" class="nav-link {% if u == 'inbox' %}active{% endif %}"><span class="ico">✉️</span>Messages{% if counts.new_messages %}<b class="badge">{{ counts.new_messages }}</b>{% endif %}</a>
+    <a href="{% url 'dashboard:reviews' %}" data-badge="reviews" class="nav-link {% if u == 'reviews' %}active{% endif %}"><span class="ico">⭐</span>Reviews{% if counts.pending_reviews %}<b class="badge">{{ counts.pending_reviews }}</b>{% endif %}</a>
+    <a href="{% url 'dashboard:discounts' %}" class="nav-link {% if u == 'discounts' or u == 'discount' or u == 'discount_new' %}active{% endif %}"><span class="ico">🏷️</span>Discount codes</a>
+    <a href="{% url 'dashboard:help' %}" class="nav-link {% if u == 'help' %}active{% endif %}"><span class="ico">❓</span>Help</a>
+    <div class="nav-sep"></div>
+    <a href="{% url 'dashboard:password' %}" class="nav-link small"><span class="ico">🔑</span>Change my password</a>
+    {% if request.user.is_superuser %}<a href="/admin/" class="nav-link small"><span class="ico">⚙️</span>Advanced settings</a>{% endif %}
+  </nav>
+
+  <main class="content" id="main" {% block main_attrs %}{% endblock %}>
+    {% if messages %}<div class="flash-wrap">{% for m in messages %}<div class="flash flash-{{ m.level_tag }}" role="status">{{ m }}</div>{% endfor %}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="Quick menu">
+  <a href="{% url 'dashboard:home' %}" class="{% if u == 'home' %}active{% endif %}"><span class="ico">🏠</span>Home</a>
+  <a href="{% url 'dashboard:orders' %}" data-badge="orders" class="{% if u == 'orders' or u == 'order' %}active{% endif %}"><span class="ico">🧾</span>Orders{% if counts.new_orders %}<b class="badge">{{ counts.new_orders }}</b>{% endif %}</a>
+  <a href="{% url 'dashboard:products' %}" class="{% if u == 'products' or u == 'product' or u == 'product_new' %}active{% endif %}"><span class="ico">👟</span>Products</a>
+  <a href="{% url 'dashboard:inbox' %}" data-badge="messages" class="{% if u == 'inbox' %}active{% endif %}"><span class="ico">✉️</span>Messages{% if counts.new_messages %}<b class="badge">{{ counts.new_messages }}</b>{% endif %}</a>
+  <details class="more">
+    <summary><span class="ico">☰</span>More</summary>
+    <div class="more-menu">
+      <a href="{% url 'dashboard:payments' %}">💰 Payments</a>
+      <a href="{% url 'dashboard:reviews' %}">⭐ Reviews{% if counts.pending_reviews %} ({{ counts.pending_reviews }}){% endif %}</a>
+      <a href="{% url 'dashboard:discounts' %}">🏷️ Discount codes</a>
+      <a href="{% url 'dashboard:help' %}">❓ Help</a>
+      <a href="{% url 'dashboard:password' %}">🔑 Change password</a>
+    </div>
+  </details>
+</nav>
+{% endwith %}
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="{% static 'dashboard/app.js' %}" data-counts-url="{% url 'dashboard:counts' %}" defer></script>
+</body>
+</html>

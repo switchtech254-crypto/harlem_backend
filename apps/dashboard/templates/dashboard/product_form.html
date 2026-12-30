@@ -1,0 +1,71 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{% if product %}Edit {{ product.name }}{% else %}Add a product{% endif %}{% endblock %}
+{% block content %}
+<p><a class="back" href="{% url 'dashboard:products' %}">← All products</a></p>
+<div class="page-head"><h1>{% if product %}Edit “{{ product.name }}”{% else %}Add a product{% endif %}</h1></div>
+
+<form method="post" enctype="multipart/form-data" class="product-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="flash flash-error">{{ form.non_field_errors }}</div>{% endif %}
+
+  <section class="card"><h2>1. The basics</h2>
+    {% include "dashboard/_field.html" with field=form.name %}
+    {% include "dashboard/_field.html" with field=form.category %}
+    {% include "dashboard/_field.html" with field=form.description %}
+  </section>
+
+  <section class="card"><h2>2. Price</h2>
+    <div class="grid-2">
+      {% include "dashboard/_field.html" with field=form.price %}
+      {% include "dashboard/_field.html" with field=form.sale_price %}
+    </div>
+  </section>
+
+  <section class="card"><h2>3. Photos</h2>
+    <p class="help">The first photo is the main one customers see. Photos straight from your phone are fine: we make them the right size automatically.</p>
+    {{ photos.management_form }}
+    {% if photos.non_form_errors %}<p class="error">{{ photos.non_form_errors }}</p>{% endif %}
+    <div class="photo-grid">
+      {% for f in photos %}
+      <div class="photo-slot{% if f.errors %} has-error{% endif %}">
+        {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+        {% if f.instance.pk and f.instance.image %}<img src="{{ f.instance.image.url }}" alt="Current photo {{ forloop.counter }}">
+          <label class="check"><input type="checkbox" name="{{ f.DELETE.html_name }}" id="{{ f.DELETE.id_for_label }}"> Remove this photo</label>
+        {% else %}<label class="upload">{{ f.image }}<span>＋ Add a photo</span></label>{% endif %}
+        {% for e in f.image.errors %}<p class="error">{{ e }}</p>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="help">Need more photos? Save, then open this product again to add 3 more.</p>
+  </section>
+
+  <section class="card"><h2>4. Sizes and stock</h2>
+    <p class="help">One row per size, with how many you have. If this item has <b>no sizes</b> (like a ball), use <b>one row</b>, leave the size empty and enter how many you have.</p>
+    {{ sizes.management_form }}
+    {% if sizes.non_form_errors %}<div class="flash flash-error">{{ sizes.non_form_errors }}</div>{% endif %}
+    <div class="size-table">
+      <div class="size-head"><span>Size</span><span>How many in stock</span><span>Remove</span></div>
+      {% for f in sizes %}
+      <div class="size-row{% if f.errors %} has-error{% endif %}">
+        {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+        <div>{{ f.size }}{% for e in f.size.errors %}<p class="error">{{ e }}</p>{% endfor %}</div>
+        <div>{{ f.stock }}{% for e in f.stock.errors %}<p class="error">{{ e }}</p>{% endfor %}</div>
+        <div>{% if f.instance.pk %}<label class="check"><input type="checkbox" name="{{ f.DELETE.html_name }}" id="{{ f.DELETE.id_for_label }}"> Remove</label>{% endif %}</div>
+        {% if f.non_field_errors %}<p class="error span">{{ f.non_field_errors }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="help">Need more sizes? Save, then open this product again for 4 more empty rows.</p>
+    {% include "dashboard/_field.html" with field=form.track_inventory %}
+  </section>
+
+  <section class="card"><h2>5. Show it to customers?</h2>
+    {% include "dashboard/_field.html" with field=form.is_active %}
+  </section>
+
+  <div class="sticky-actions">
+    <button class="btn btn-primary btn-lg" type="submit" data-once>💾 Save product</button>
+    <a class="btn btn-ghost" href="{% url 'dashboard:products' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

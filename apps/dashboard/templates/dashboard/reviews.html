@@ -1,0 +1,26 @@
+{% extends "dashboard/base.html" %}
+{% load dash %}
+{% block title %}Reviews{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Customer reviews</h1></div>
+<p class="help">Customers can leave a star rating on a product. Nothing shows on your shop until you approve it.</p>
+<div class="tabs"><a class="tab{% if tab == 'waiting' %} active{% endif %}" href="?tab=waiting">Waiting for you<b>{{ tabs.waiting }}</b></a><a class="tab{% if tab == 'approved' %} active{% endif %}" href="?tab=approved">Showing in the shop<b>{{ tabs.approved }}</b></a></div>
+<div class="stack">
+{% for r in rows %}
+<article class="card">
+  <div class="card-head"><div><span class="stars" aria-label="{{ r.rating }} out of 5">{{ r.rating|stars }}</span> <strong>{{ r.name }}</strong></div><span class="muted">{{ r.created_at|ago }}</span></div>
+  <p class="muted">On: {{ r.product.name }}</p>
+  {% if r.comment %}<p class="note-text">{{ r.comment }}</p>{% else %}<p class="muted">(no comment, rating only)</p>{% endif %}
+  <div class="actions wrap">
+    {% if tab == 'waiting' %}
+      <form method="post" action="{% url 'dashboard:review_action' r.pk 'approve' %}">{% csrf_token %}<input type="hidden" name="tab" value="waiting"><button class="btn btn-primary btn-sm" type="submit" data-once>✔ Approve and show</button></form>
+      <form method="post" action="{% url 'dashboard:review_action' r.pk 'delete' %}" data-confirm="Delete this review for good?">{% csrf_token %}<input type="hidden" name="tab" value="waiting"><button class="btn btn-danger-ghost btn-sm" type="submit">Delete</button></form>
+    {% else %}
+      <form method="post" action="{% url 'dashboard:review_action' r.pk 'hide' %}">{% csrf_token %}<input type="hidden" name="tab" value="approved"><button class="btn btn-ghost btn-sm" type="submit">Hide from the shop</button></form>
+    {% endif %}
+  </div>
+</article>
+{% empty %}<p class="empty">{% if tab == 'waiting' %}🎉 No reviews waiting.{% else %}No approved reviews yet.{% endif %}</p>{% endfor %}
+</div>
+{% include "dashboard/_pager.html" %}
+{% endblock %}

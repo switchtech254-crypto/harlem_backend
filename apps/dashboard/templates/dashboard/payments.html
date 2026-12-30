@@ -1,0 +1,49 @@
+{% extends "dashboard/base.html" %}
+{% load dash %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Payments</h1></div>
+<div class="tabs">
+  <a class="tab{% if tab == 'received' %} active{% endif %}" href="?tab=received">Money received</a>
+  <a class="tab{% if tab == 'attempts' %} active{% endif %}" href="?tab=attempts">M-Pesa requests{% if counts.payment_checks %}<b class="alert">{{ counts.payment_checks }} to check</b>{% endif %}</a>
+</div>
+
+{% if tab == 'received' %}
+  <div class="chips">
+    <a class="chip-link{% if period == 'today' %} active{% endif %}" href="?tab=received&period=today">Today</a>
+    <a class="chip-link{% if period == '7' %} active{% endif %}" href="?tab=received&period=7">Last 7 days</a>
+    <a class="chip-link{% if period == '30' %} active{% endif %}" href="?tab=received&period=30">Last 30 days</a>
+    <a class="chip-link{% if period == 'all' %} active{% endif %}" href="?tab=received&period=all">Everything</a>
+  </div>
+  <section class="card total-card"><span class="stat-label">Total received</span><span class="stat-num">{{ total|kes }}</span></section>
+  <div class="list">
+    {% for p in rows %}
+    <a class="row pay-row" href="{% url 'dashboard:order' p.order_id %}">
+      <div class="r-main"><strong>{{ p.amount|kes }}</strong><span class="muted">{{ p.paid_at|date:"j M Y, H:i" }}</span></div>
+      <div class="r-who">{{ p.get_method_display }}{% if p.reference %}<span class="muted">Code {{ p.reference }}</span>{% endif %}</div>
+      <div class="r-items muted">Order {{ p.order.reference }} · {{ p.order.customer_name }}</div>
+      <div class="r-status"><span class="open">Open order →</span></div>
+    </a>
+    {% empty %}<p class="empty">No payments in this time.</p>{% endfor %}
+  </div>
+{% else %}
+  <p class="help">Every M-Pesa payment request you or a customer started. Most say “Paid”. Ones marked <b>Needs a check</b> got an unexpected amount or no receipt: compare with your M-Pesa statement, then press “Mark as checked”.</p>
+  <div class="chips">
+    <a class="chip-link{% if filter == 'all' %} active{% endif %}" href="?tab=attempts&filter=all">All</a>
+    <a class="chip-link{% if filter == 'check' %} active{% endif %}" href="?tab=attempts&filter=check">Needs a check</a>
+    <a class="chip-link{% if filter == 'problems' %} active{% endif %}" href="?tab=attempts&filter=problems">Failed / cancelled</a>
+  </div>
+  <div class="list">
+    {% for t in rows %}
+    <div class="row pay-row">
+      <div class="r-main"><strong>{{ t.amount|kes }}</strong><span class="muted">{{ t.created_at|date:"j M, H:i" }}</span></div>
+      <div class="r-who"><span class="chip mp-{{ t.status }}">{{ t.status|mpesa_label }}</span>{% if t.mpesa_receipt %}<span class="muted">Receipt {{ t.mpesa_receipt }}</span>{% endif %}</div>
+      <div class="r-items muted"><a href="{% url 'dashboard:order' t.order_id %}">{{ t.order.reference }}</a> · {{ t.phone }}{% if t.result_desc and t.status != 'success' %}<br>{{ t.result_desc }}{% endif %}</div>
+      <div class="r-status">{% if t.needs_review %}<span class="chip st-pending">Needs a check</span>
+        <form method="post" action="{% url 'dashboard:payment_checked' t.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-sm" type="submit">Mark as checked</button></form>{% endif %}</div>
+    </div>
+    {% empty %}<p class="empty">Nothing to show here.</p>{% endfor %}
+  </div>
+{% endif %}
+{% include "dashboard/_pager.html" %}
+{% endblock %}

@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "apps.contact",
     "apps.payments",
     "apps.notifications",
+    "apps.dashboard",
 ]
 
 MIDDLEWARE = [

@@ -1,0 +1,20 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Log in · Harlem Store shop panel</title><link rel="stylesheet" href="{% static 'dashboard/app.css' %}"></head>
+<body class="login-body">
+<main class="login-card">
+  <div class="login-brand">HARLEM STORE<small>SHOP PANEL</small></div>
+  <h1>Welcome back</h1>
+  <p class="muted">Log in to see your orders and manage your shop.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.errors %}<div class="flash flash-error" role="alert">{% if form.non_field_errors %}{{ form.non_field_errors.0 }}{% else %}Please check your username and password.{% endif %}</div>{% endif %}
+    <div class="field"><label for="id_username">Username</label><input type="text" name="username" id="id_username" autocomplete="username" autofocus required value="{{ form.username.value|default:'' }}"></div>
+    <div class="field"><label for="id_password">Password</label><input type="password" name="password" id="id_password" autocomplete="current-password" required></div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-primary btn-lg btn-block" type="submit" data-once>Log in</button>
+  </form>
+  <p class="muted small-note">Forgot your password? Ask the person who set up your shop panel to reset it.</p>
+</main>
+<script src="{% static 'dashboard/app.js' %}" defer></script>
+</body></html>

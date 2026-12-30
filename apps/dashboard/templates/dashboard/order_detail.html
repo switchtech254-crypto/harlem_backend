@@ -1,0 +1,120 @@
+{% extends "dashboard/base.html" %}
+{% load dash %}
+{% block title %}Order {{ order.reference }}{% endblock %}
+{% block main_attrs %}{% if waiting_mpesa %}data-autorefresh="8"{% endif %}{% endblock %}
+{% block content %}
+<p><a class="back" href="{% url 'dashboard:orders' %}?tab={% if order.status == 'pending' %}new{% elif order.status == 'completed' %}done{% elif order.status == 'cancelled' %}cancelled{% else %}active{% endif %}">← All orders</a></p>
+
+<div class="page-head">
+  <div><h1>{{ order.reference }}</h1>
+  <p class="muted">Placed {{ order.created_at|date:"j M Y, H:i" }} ({{ order.created_at|ago }}) · {{ order.get_delivery_method_display }}</p></div>
+  <span class="chip chip-lg st-{{ order.status }}">{{ order|order_status }}</span>
+</div>
+
+{% if steps or can_cancel %}
+<section class="card next-card">
+  <h2>What to do next</h2>
+  <div class="actions">
+    {% for s in steps %}
+    <form method="post" action="{% url 'dashboard:order_status' order.pk %}">{% csrf_token %}<input type="hidden" name="action" value="{{ s.action }}">
+      <button class="btn {% if s.primary %}btn-primary btn-lg{% else %}btn-ghost{% endif %}" type="submit" data-once>{{ s.label }}</button>
+      {% if s.hint %}<p class="help">{{ s.hint }}</p>{% endif %}
+    </form>
+    {% endfor %}
+  </div>
+  {% if can_cancel %}
+  <form method="post" action="{% url 'dashboard:order_status' order.pk %}" data-confirm="{{ cancel_warning }}" class="cancel-form">{% csrf_token %}
+    <input type="hidden" name="action" value="cancel"><button class="btn btn-danger-ghost btn-sm" type="submit" data-once>Cancel this order</button></form>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="two-col">
+  <section class="card">
+    <h2>Customer</h2>
+    <p class="big">{{ order.customer_name }}</p>
+    <div class="actions wrap">
+      <a class="btn btn-ghost" href="tel:{{ order.phone }}">📞 Call {{ order.phone }}</a>
+      <a class="btn btn-ghost" target="_blank" rel="noopener" href="{% wa_link order.phone 'Hello '|add:order.customer_name|add:', this is Harlem Store about your order '|add:order.reference|add:'.' %}">💬 WhatsApp</a>
+      {% if order.email %}<a class="btn btn-ghost" href="mailto:{{ order.email }}?subject=Your order {{ order.reference }}">✉️ Email</a>{% endif %}
+    </div>
+    <dl class="facts">
+      {% if order.email %}<dt>Email</dt><dd>{{ order.email }}</dd>{% endif %}
+      <dt>{{ order.get_delivery_method_display }}</dt><dd>{% if order.delivery_address %}{{ order.delivery_address }}{% else %}Customer will collect{% endif %}</dd>
+      {% if order.notes %}<dt>Customer's note</dt><dd class="note-text">{{ order.notes }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>Items</h2>
+    <ul class="items">
+      {% for i in order.items.all %}
+      <li><div><strong>{{ i.quantity }} × {{ i.product_name }}</strong>{% if i.size %} <span class="muted">(size {{ i.size }})</span>{% endif %}
+        {% if i.customization %}<div class="custom">✏️ Printing: {% for k, v in i.customization.items %}{{ k }}: <b>{{ v }}</b>{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}</div>
+        <span>{{ i.line_total|kes }}</span></li>
+      {% endfor %}
+    </ul>
+    <dl class="totals">
+      {% if order.discount_total %}<dt>Discount{% if order.promo_code_text %} ({{ order.promo_code_text }}){% endif %}</dt><dd>− {{ order.discount_total|kes }}</dd>{% endif %}
+      <dt class="strong">Total</dt><dd class="strong">{{ order.total|kes }}</dd>
+    </dl>
+    <p><a class="btn btn-ghost btn-sm" href="{% url 'dashboard:order_print' order.pk %}" target="_blank">🖨️ Print packing slip</a></p>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>Payment</h2><span class="chip chip-lg pay-{{ order.payment_status }}">{{ order.payment_status|pay_label }}</span></div>
+  <dl class="totals">
+    <dt>Order total</dt><dd>{{ order.total|kes }}</dd>
+    <dt>Paid so far</dt><dd>{{ order.amount_paid|kes }}</dd>
+    {% if order.balance_due %}<dt class="strong red">Still owed</dt><dd class="strong red">{{ order.balance_due|kes }}</dd>{% endif %}
+  </dl>
+
+  {% if order.payments.all %}
+  <h3>Payments received</h3>
+  <ul class="plain">{% for p in order.payments.all %}{% if p.status == 'confirmed' %}<li>✅ {{ p.amount|kes }} · {{ p.get_method_display }}{% if p.reference %} · code <b>{{ p.reference }}</b>{% endif %} <span class="muted">· {{ p.paid_at|date:"j M, H:i" }}</span></li>{% endif %}{% endfor %}</ul>
+  {% endif %}
+
+  {% if txns %}
+  <h3>M-Pesa requests sent</h3>
+  <ul class="plain">{% for t in txns %}<li><span class="chip mp-{{ t.status }}">{{ t.status|mpesa_label }}</span> {{ t.amount|kes }} to {{ t.phone }} <span class="muted">· {{ t.created_at|ago }}</span>{% if t.status == 'pending' %} <em>(waiting for the customer to enter their PIN…)</em>{% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if order.balance_due and order.status != 'cancelled' %}
+  <div class="two-col pay-actions">
+    {% if mpesa_on %}
+    <form method="post" action="{% url 'dashboard:order_mpesa' order.pk %}" class="subcard">{% csrf_token %}
+      <h3>Ask the customer to pay by M-Pesa</h3>
+      <p class="help">A payment request pops up on their phone for {{ order.balance_due|kes }}. They only enter their PIN.</p>
+      {% include "dashboard/_field.html" with field=mpesa_form.pay_phone %}
+      <button class="btn btn-primary" type="submit" data-once>Send M-Pesa request</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{% url 'dashboard:order_payment' order.pk %}" class="subcard">{% csrf_token %}
+      <h3>I received a payment myself</h3>
+      <p class="help">Cash in hand, an M-Pesa payment to your till, or a bank transfer.</p>
+      {% for f in pay_form %}{% include "dashboard/_field.html" with field=f %}{% endfor %}
+      <button class="btn btn-ghost" type="submit" data-once>Record payment</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+<div class="two-col">
+  <section class="card">
+    <h2>Your private note</h2>
+    <form method="post" action="{% url 'dashboard:order_note' order.pk %}">{% csrf_token %}
+      <textarea name="internal_notes" rows="4" placeholder="Anything you want to remember about this order. Customers never see this.">{{ order.internal_notes }}</textarea>
+      <button class="btn btn-ghost" type="submit" data-once>Save note</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>History</h2>
+    <ol class="timeline">
+      {% for h in order.history.all reversed %}
+      <li><b>{{ h.to_status|status_label }}</b> <span class="muted">· {{ h.created_at|date:"j M, H:i" }}{% if h.changed_by %} · by {{ h.changed_by.first_name|default:h.changed_by.username }}{% endif %}</span></li>
+      {% endfor %}
+    </ol>
+  </section>
+</div>
+{% endblock %}

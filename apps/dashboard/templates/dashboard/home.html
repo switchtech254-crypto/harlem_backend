@@ -1,0 +1,52 @@
+{% extends "dashboard/base.html" %}
+{% load dash %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ greeting }}, {{ request.user.first_name|default:request.user.username }} 👋</h1>
+  <p class="muted">{{ today|date:"l, j F Y" }}</p></div>
+</div>
+
+<section class="stats">
+  <a class="stat stat-main" href="{% url 'dashboard:payments' %}"><span class="stat-label">Money received today</span><span class="stat-num">{{ received_today|kes }}</span><span class="stat-sub">{{ week_total|kes }} in the last 7 days</span></a>
+  <a class="stat" href="{% url 'dashboard:orders' %}?tab=all"><span class="stat-label">Orders today</span><span class="stat-num">{{ orders_today }}</span></a>
+  <a class="stat {% if counts.new_orders %}stat-alert{% endif %}" href="{% url 'dashboard:orders' %}?tab=new"><span class="stat-label">New orders to confirm</span><span class="stat-num">{{ counts.new_orders }}</span></a>
+  <a class="stat {% if counts.new_messages %}stat-alert{% endif %}" href="{% url 'dashboard:inbox' %}"><span class="stat-label">Messages to answer</span><span class="stat-num">{{ counts.new_messages }}</span></a>
+</section>
+
+<section class="card">
+  <h2>What needs your attention</h2>
+  {% if todo %}
+  <ul class="todo">
+    {% for t in todo %}
+    <li><span class="todo-n">{{ t.n }}</span><span class="todo-text">{{ t.text }}</span>
+      <a class="btn btn-primary btn-sm" href="{% url t.url %}{{ t.q }}">{{ t.go }}</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">🎉 You're all caught up. Nothing is waiting for you right now.</p>
+  {% endif %}
+</section>
+
+<div class="two-col">
+  <section class="card">
+    <h2>Money received, last 7 days</h2>
+    <div class="chart" role="img" aria-label="Bar chart of money received per day">
+      {% for d in chart %}
+      <div class="bar-col"><span class="bar-amt">{% if d.amount %}{{ d.amount|kes }}{% endif %}</span>
+        <div class="bar{% if d.today %} bar-today{% endif %}" style="height: {{ d.pct }}%"></div><span class="bar-day">{{ d.label }}</span></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Latest orders</h2><a href="{% url 'dashboard:orders' %}?tab=all">See all →</a></div>
+    {% for o in recent %}
+    <a class="mini-row" href="{% url 'dashboard:order' o.pk %}">
+      <span><strong>{{ o.reference }}</strong><br><span class="muted">{{ o.customer_name }} · {{ o.created_at|ago }}</span></span>
+      <span class="right"><strong>{{ o.total|kes }}</strong><br><span class="chip st-{{ o.status }}">{{ o|order_status }}</span></span>
+    </a>
+    {% empty %}<p class="empty">No orders yet. They will appear here as soon as customers order.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

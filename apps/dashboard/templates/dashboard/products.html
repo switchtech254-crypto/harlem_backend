@@ -1,0 +1,42 @@
+{% extends "dashboard/base.html" %}
+{% load dash %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Products</h1><a class="btn btn-primary btn-lg" href="{% url 'dashboard:product_new' %}">+ Add a product</a></div>
+
+<form class="search" method="get" role="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Find a product by name" aria-label="Search products">
+  <select name="category" aria-label="Category" onchange="this.form.submit()">
+    <option value="">All categories</option>
+    {% for c in categories %}<option value="{{ c.pk }}" {% if category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+  </select>
+  <input type="hidden" name="show" value="{{ show }}">
+  <button class="btn btn-primary" type="submit">Search</button>
+</form>
+<div class="tabs">
+  <a class="tab{% if show == 'all' %} active{% endif %}" href="?show=all&q={{ q|urlencode }}&category={{ category }}">All<b>{{ product_counts.all }}</b></a>
+  <a class="tab{% if show == 'low' %} active{% endif %}" href="?show=low&q={{ q|urlencode }}&category={{ category }}">Running low<b>{{ product_counts.low }}</b></a>
+  <a class="tab{% if show == 'hidden' %} active{% endif %}" href="?show=hidden&q={{ q|urlencode }}&category={{ category }}">Hidden<b>{{ product_counts.hidden }}</b></a>
+</div>
+
+<div class="list">
+  {% for p in rows %}
+  <div class="row product-row{% if not p.is_active %} is-hidden{% endif %}">
+    <a class="p-photo" href="{% url 'dashboard:product' p.pk %}">{% with img=p.images.all.0 %}{% if img %}<img src="{{ img.image.url }}" alt="" loading="lazy">{% else %}<span class="no-photo">No photo</span>{% endif %}{% endwith %}</a>
+    <div class="p-main"><a href="{% url 'dashboard:product' p.pk %}"><strong>{{ p.name }}</strong></a><span class="muted">{{ p.category.name }}</span></div>
+    <div class="p-price"><strong>{{ p.current_price|kes }}</strong>{% if p.on_sale %}<span class="muted strike">{{ p.price|kes }}</span><span class="chip st-processing">On sale</span>{% endif %}</div>
+    <div class="p-stock">
+      {% if not p.track_inventory %}<span class="muted">No stock count</span>
+      {% else %}{% for v in p.variants.all %}<span class="stockchip{% if v.stock <= low %} low{% endif %}">{% if v.size %}{{ v.size }}: {% endif %}{{ v.stock }}</span>{% empty %}<span class="chip st-cancelled">No sizes/stock added</span>{% endfor %}{% endif %}
+    </div>
+    <div class="p-actions">
+      <form method="post" action="{% url 'dashboard:product_toggle' p.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="switch {% if p.is_active %}on{% endif %}" type="submit" aria-pressed="{% if p.is_active %}true{% else %}false{% endif %}" title="{% if p.is_active %}Showing in the shop. Click to hide.{% else %}Hidden. Click to show in the shop.{% endif %}"><span class="knob"></span><span class="switch-text">{% if p.is_active %}Showing{% else %}Hidden{% endif %}</span></button>
+      </form>
+      <a class="btn btn-ghost btn-sm" href="{% url 'dashboard:product' p.pk %}">Edit</a>
+    </div>
+  </div>
+  {% empty %}<p class="empty">{% if q %}No products match “{{ q }}”.{% elif show == 'low' %}🎉 Nothing is running low.{% else %}You haven't added any products yet. Click “Add a product” to start.{% endif %}</p>{% endfor %}
+</div>
+{% include "dashboard/_pager.html" %}
+{% endblock %}

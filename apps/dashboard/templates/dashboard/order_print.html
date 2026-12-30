@@ -1,0 +1,16 @@
+{% load static dash %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Packing slip {{ order.reference }}</title><link rel="stylesheet" href="{% static 'dashboard/app.css' %}"></head>
+<body class="print-body">
+<div class="print-sheet">
+  <div class="print-head"><div><h1>HARLEM STORE</h1><p>Packing slip</p></div><div class="right"><h2>{{ order.reference }}</h2><p>{{ order.created_at|date:"j M Y" }}</p></div></div>
+  <table class="print-table"><tr><th>For</th><td><strong>{{ order.customer_name }}</strong><br>{{ order.phone }}</td>
+    <th>{{ order.get_delivery_method_display }}</th><td>{% if order.delivery_address %}{{ order.delivery_address }}{% else %}Customer collects{% endif %}</td></tr></table>
+  <table class="print-table items-table"><thead><tr><th>Qty</th><th>Item</th><th>Size</th><th>Printing / notes</th><th class="right">Amount</th></tr></thead><tbody>
+  {% for i in order.items.all %}<tr><td>{{ i.quantity }}</td><td>{{ i.product_name }}</td><td>{{ i.size|default:"-" }}</td><td>{% for k, v in i.customization.items %}{{ k }}: <b>{{ v }}</b>{% if not forloop.last %}, {% endif %}{% endfor %}</td><td class="right">{{ i.line_total|kes }}</td></tr>{% endfor %}
+  </tbody><tfoot>{% if order.discount_total %}<tr><td colspan="4" class="right">Discount</td><td class="right">− {{ order.discount_total|kes }}</td></tr>{% endif %}
+  <tr><td colspan="4" class="right"><strong>Total</strong></td><td class="right"><strong>{{ order.total|kes }}</strong></td></tr>
+  <tr><td colspan="4" class="right">Paid</td><td class="right">{{ order.amount_paid|kes }}</td></tr>
+  {% if order.balance_due %}<tr><td colspan="4" class="right"><strong>To collect</strong></td><td class="right"><strong>{{ order.balance_due|kes }}</strong></td></tr>{% endif %}</tfoot></table>
+  {% if order.notes %}<p><strong>Customer's note:</strong> {{ order.notes }}</p>{% endif %}
+  <button class="btn btn-primary no-print" onclick="window.print()">Print</button>
+</div></body></html>

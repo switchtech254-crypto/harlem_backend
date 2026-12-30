@@ -1,0 +1,11 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{% if promo %}Edit {{ promo.code }}{% else %}New discount code{% endif %}{% endblock %}
+{% block content %}
+<p><a class="back" href="{% url 'dashboard:discounts' %}">← All codes</a></p>
+<div class="page-head"><h1>{% if promo %}Edit {{ promo.code }}{% else %}New discount code{% endif %}</h1></div>
+<form method="post" class="card narrow" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="flash flash-error">{{ form.non_field_errors }}</div>{% endif %}
+  {% for field in form %}{% include "dashboard/_field.html" with field=field %}{% endfor %}
+  <div class="sticky-actions static"><button class="btn btn-primary btn-lg" type="submit" data-once>💾 Save code</button><a class="btn btn-ghost" href="{% url 'dashboard:discounts' %}">Cancel</a></div>
+</form>
+{% endblock %}

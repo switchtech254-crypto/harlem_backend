@@ -1,0 +1,35 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Help{% endblock %}
+{% block content %}
+<div class="page-head"><h1>How to use your shop panel</h1></div>
+<div class="stack help-page">
+<section class="card"><h2>🧾 When a customer orders</h2>
+<ol><li>A new order shows on <b>Home</b> and in <b>Orders → New</b>, and you'll also get an email and a Telegram message.</li>
+<li>Open it and press the big purple button: <b>Confirm this order</b>.</li>
+<li>As you work, press the next button each time: <b>Start preparing</b> → <b>Mark as ready</b> → <b>Mark as collected / delivered</b>.</li>
+<li>Your customer sees each step on their own tracking page, so they don't need to keep calling you.</li></ol></section>
+
+<section class="card"><h2>💰 Getting paid</h2>
+<ul><li>Customers can pay by M-Pesa when they order. The order shows <b>Paid</b> by itself.</li>
+<li>If they haven't paid, open the order and press <b>Send M-Pesa request</b>. A payment prompt pops up on their phone.</li>
+<li>If someone paid you cash, or sent money to your till, press <b>Record payment</b> on the order.</li></ul></section>
+
+<section class="card"><h2>👟 Adding or changing a product</h2>
+<ul><li><b>Products → Add a product.</b> Fill in the name, price, a few photos, and the sizes with how many you have.</li>
+<li>To change a price or stock, open the product, change it, and press <b>Save product</b>.</li>
+<li>To stop selling something for now, use the <b>Showing / Hidden</b> switch on the Products list. You can switch it back on any time.</li>
+<li>A <b>sale price</b> shows the old price crossed out. Remove it to end the sale.</li></ul></section>
+
+<section class="card"><h2>🏷️ Discount codes</h2>
+<p>Go to <b>Discount codes → New code</b>. Customers type the code at checkout. Switch it <b>Off</b> whenever you want it to stop.</p></section>
+
+<section class="card"><h2>✉️ Messages and ⭐ reviews</h2>
+<p>Customer messages arrive in <b>Messages</b>: tap Call or WhatsApp to answer, then press “I've answered this”. Star reviews wait in <b>Reviews</b> until you approve them.</p></section>
+
+<section class="card"><h2>🔔 The red numbers</h2>
+<p>A red number in the menu is something waiting for you, like new orders or unanswered messages. The page updates by itself while it's open.</p></section>
+
+<section class="card"><h2>Something went wrong?</h2>
+<p>Nothing you press here can break your shop. If you're stuck, contact <a href="https://switchtechnologies.africa" target="_blank" rel="noopener">Switch Technologies Africa</a>, the team that built your shop, and tell them which page you were on.</p></section>
+</div>
+{% endblock %}

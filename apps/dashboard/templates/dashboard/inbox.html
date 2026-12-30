@@ -1,0 +1,32 @@
+{% extends "dashboard/base.html" %}
+{% load dash %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Customer messages</h1></div>
+<div class="tabs"><a class="tab{% if tab == 'new' %} active{% endif %}" href="?tab=new">To answer<b>{{ tabs.new }}</b></a><a class="tab{% if tab == 'done' %} active{% endif %}" href="?tab=done">Done<b>{{ tabs.done }}</b></a></div>
+
+<div class="stack">
+{% for m in rows %}
+<article class="card msg">
+  <div class="card-head"><div><strong>{{ m.name }}</strong> <span class="chip st-confirmed">{{ m.get_kind_display }}</span>{% if m.organisation %} <span class="muted">· {{ m.organisation }}</span>{% endif %}</div><span class="muted">{{ m.created_at|ago }}</span></div>
+  {% if m.subject %}<p><strong>{{ m.subject }}</strong></p>{% endif %}
+  <p class="note-text">{{ m.message }}</p>
+  {% if m.product %}<p class="muted">About: {{ m.product.name }}</p>{% endif %}
+  <div class="actions wrap">
+    {% if m.phone %}<a class="btn btn-ghost btn-sm" href="tel:{{ m.phone }}">📞 Call {{ m.phone }}</a>
+    <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="{% wa_link m.phone 'Hello '|add:m.name|add:', this is Harlem Store replying to your message.' %}">💬 WhatsApp</a>{% endif %}
+    {% if m.email %}<a class="btn btn-ghost btn-sm" href="mailto:{{ m.email }}?subject=Re: your message to Harlem Store">✉️ Email {{ m.email }}</a>{% endif %}
+  </div>
+  <div class="actions wrap msg-actions">
+    {% if tab == 'new' %}
+      <form method="post" action="{% url 'dashboard:inbox_action' m.pk 'done' %}">{% csrf_token %}<input type="hidden" name="tab" value="new"><button class="btn btn-primary btn-sm" type="submit" data-once>✔ I've answered this</button></form>
+      <form method="post" action="{% url 'dashboard:inbox_action' m.pk 'spam' %}" data-confirm="Mark this as spam?">{% csrf_token %}<input type="hidden" name="tab" value="new"><button class="btn btn-danger-ghost btn-sm" type="submit">This is spam</button></form>
+    {% else %}
+      <form method="post" action="{% url 'dashboard:inbox_action' m.pk 'reopen' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Move back to “To answer”</button></form>
+    {% endif %}
+  </div>
+</article>
+{% empty %}<p class="empty">{% if tab == 'new' %}🎉 No messages waiting. You're all caught up.{% else %}Nothing here yet.{% endif %}</p>{% endfor %}
+</div>
+{% include "dashboard/_pager.html" %}
+{% endblock %}

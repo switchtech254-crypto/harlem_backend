@@ -1,0 +1,32 @@
+{% extends "dashboard/base.html" %}
+{% load dash %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Orders</h1></div>
+
+<form class="search" method="get" role="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Find an order: name, phone or order number" aria-label="Search orders">
+  <button class="btn btn-primary" type="submit">Search</button>
+  {% if q %}<a class="btn btn-ghost" href="{% url 'dashboard:orders' %}">Clear</a>{% endif %}
+</form>
+
+{% if q %}<p class="muted">Showing results for “{{ q }}” across all orders.</p>{% else %}
+<div class="tabs" role="tablist">
+  {% for t in tabs %}<a href="?tab={{ t.key }}" class="tab{% if tab == t.key %} active{% endif %}" role="tab">{{ t.label }}<b>{{ t.count }}</b></a>{% endfor %}
+</div>{% endif %}
+
+<div class="list" id="order-list">
+  {% for o in rows %}
+  <a class="row" href="{% url 'dashboard:order' o.pk %}">
+    <div class="r-main"><strong>{{ o.reference }}</strong><span class="muted">{{ o.created_at|ago }} · {{ o.get_delivery_method_display }}</span></div>
+    <div class="r-who">{{ o.customer_name }}<span class="muted">{{ o.phone }}</span></div>
+    <div class="r-items muted">{% with n=o.items.all|length %}{% for i in o.items.all|slice:":1" %}{{ i.quantity }} × {{ i.product_name }}{% endfor %}{% if n > 1 %} and {{ n|add:"-1" }} more{% endif %}{% endwith %}</div>
+    <div class="r-money"><strong>{{ o.total|kes }}</strong><span class="chip pay-{{ o.payment_status }}">{{ o.payment_status|pay_label }}</span></div>
+    <div class="r-status"><span class="chip st-{{ o.status }}">{{ o|order_status }}</span><span class="open">Open →</span></div>
+  </a>
+  {% empty %}
+  <p class="empty">{% if q %}No orders match “{{ q }}”.{% elif tab == 'new' %}🎉 No new orders waiting. <a href="?tab=active">See orders in progress</a>.{% else %}Nothing here yet.{% endif %}</p>
+  {% endfor %}
+</div>
+{% include "dashboard/_pager.html" %}
+{% endblock %}

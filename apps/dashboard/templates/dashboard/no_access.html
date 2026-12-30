@@ -1,0 +1,4 @@
+{% load static %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>No access</title><link rel="stylesheet" href="{% static 'dashboard/app.css' %}"></head>
+<body class="login-body"><main class="login-card"><h1>This account can't use the shop panel</h1>
+<p class="muted">You're logged in, but this account isn't set up for shop management. Ask the shop owner to give you access.</p>
+<form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}<button class="btn btn-primary btn-block" type="submit">Log out</button></form></main></body></html>
